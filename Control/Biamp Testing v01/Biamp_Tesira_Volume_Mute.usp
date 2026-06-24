@@ -1,0 +1,292 @@
+/*******************************************************************************************
+  SIMPL+ Module: Biamp Tesira Volume & Mute Control
+  Description: Sends TTP command strings for volume and mute control on a single
+               LevelControl block. Communication is handled externally via STRING_OUTPUT.
+  Inputs:
+    - Vol_Up / Vol_Down     : REPEAT-capable digital inputs for ramping
+    - Mute_Toggle           : Toggle mute state
+    - Mute_On / Mute_Off    : Discrete mute control
+    - Vol_Set               : Analog input (0-65535 scaled to -100.0 to 12.0 dB)
+    - Feedback_In           : Serial input for parsing Tesira responses
+  Parameters:
+    - Instance_Tag          : Tesira block Instance Tag string
+    - Channel               : Tesira channel index (typically 1)
+    - Vol_Min_dB            : Minimum dB value (default -100)
+    - Vol_Max_dB            : Maximum dB value (default 12)
+  Outputs:
+    - Tx                    : Command string to send to Tesira (via external TCP handler)
+    - Mute_Fb               : Digital high when muted
+    - Vol_Level_Fb          : Analog feedback (0-65535 scaled from returned dB)
+*******************************************************************************************/
+
+#SYMBOL_NAME "Biamp Tesira Vol+Mute"
+#CATEGORY "46" // Audio
+#DEFAULT_NONVOLATILE
+#ENABLE_STACK_CHECKING
+#ENABLE_TRACE
+
+/*******************************************************************************************
+  Inputs / Outputs
+*******************************************************************************************/
+
+ANALOG_INPUT   Vol_Set;
+
+DIGITAL_INPUT  Vol_Up, Vol_Down, Mute_Toggle, Mute_On, Mute_Off;
+STRING_INPUT   Feedback_In[255];
+    
+ANALOG_OUTPUT  Vol_Level_Fb;
+
+DIGITAL_OUTPUT Mute_Fb;
+STRING_OUTPUT  Tx;
+
+/*******************************************************************************************
+  Parameters
+*******************************************************************************************/
+STRING_PARAMETER  _SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,Instance_Tag[64];
+INTEGER_PARAMETER Channel;
+SIGNED_INTEGER_PARAMETER Vol_Min_dB, Vol_Max_dB;
+
+#BEGIN_PARAMETER_PROPERTIES Instance_Tag
+  propDefaultValue = "LevelControlBlock1";
+#END_PARAMETER_PROPERTIES
+
+#BEGIN_PARAMETER_PROPERTIES Channel
+  propBounds = 1d, 32d;
+  propDefaultValue = 1d;
+#END_PARAMETER_PROPERTIES
+
+#BEGIN_PARAMETER_PROPERTIES Vol_Min_dB
+  propBounds = -100d, 0d;
+  propDefaultValue = -100d;
+#END_PARAMETER_PROPERTIES
+
+#BEGIN_PARAMETER_PROPERTIES Vol_Max_dB
+  propBounds = 0d, 12d;
+  propDefaultValue = 12d;
+#END_PARAMETER_PROPERTIES
+
+/*******************************************************************************************
+  Global Variables
+*******************************************************************************************/
+INTEGER g_mute_state;       // Tracks current mute state: 1=muted, 0=unmuted
+SIGNED_INTEGER g_current_db_x10; // Current volume in dB * 10 (avoid floats)
+SIGNED_INTEGER g_max_x10;
+SIGNED_INTEGER g_min_x10;
+
+/*******************************************************************************************
+  Functions
+*******************************************************************************************/
+
+// Clamp a signed integer between min and max
+Signed_Integer_Function Clamp(signed_integer val, signed_integer lo, signed_integer hi)
+{
+  if (val < lo) return (lo);
+  if (val > hi) return (hi);
+  return (val);
+}
+
+// Scale 0-65535 analog to dB*10 range
+Signed_Integer_Function AnalogToDbX10(integer analog_val)
+{
+  signed_long_integer range;
+  signed_long_integer result;
+  signed_integer min_x10, max_x10;
+
+  min_x10 = Vol_Min_dB * 10;
+  max_x10 = Vol_Max_dB * 10;
+  range   = max_x10 - min_x10;
+
+  result = min_x10 + ((analog_val * range) / 65535);
+  return (result);
+}
+
+// Scale dB*10 back to 0-65535 for analog output
+Integer_Function DbX10ToAnalog(signed_integer db_x10)
+{
+  signed_long_integer range;
+  signed_long_integer result;
+  signed_integer min_x10, max_x10;
+
+  min_x10 = Vol_Min_dB * 10;
+  max_x10 = Vol_Max_dB * 10;
+  range   = max_x10 - min_x10;
+
+  if (range = 0) return (0);
+  result = ((db_x10 - min_x10) * 65535) / range;
+  if (result < 0)     return (0);
+  if (result > 65535) return (65535);
+  return (result);
+}
+
+// Format dB*10 as "X.Y" string (e.g. -55 -> "-5.5", 120 -> "12.0")
+String_Function FormatDb(signed_integer db_x10)
+{
+  signed_integer whole;
+  integer frac;
+  string s[16];
+
+  s = "";
+  whole = db_x10 / 10;
+  frac  = abs(db_x10 - (whole * 10));
+
+  if ((db_x10 < 0) && (whole = 0))
+    s = "-0";
+  else
+    makestring(s, "%d", whole);
+
+  makestring(s, "%s.%d", s, frac);
+  return (s);
+}
+
+// Send a set level command to Tesira
+Function SendVolume()
+{
+  string cmd[128];
+  makestring(cmd, "%s set level %d %s\n", Instance_Tag, Channel, FormatDb(g_current_db_x10));
+  Tx = cmd;
+}
+
+// Send a set mute command to Tesira
+Function SendMute()
+{
+  string cmd[128];
+  string mute_str[8];
+  if (g_mute_state) mute_str = "true";
+  else              mute_str = "false";
+  makestring(cmd, "%s set mute %d %s\n", Instance_Tag, Channel, mute_str);
+  Tx = cmd;
+  Mute_Fb = g_mute_state;
+}
+
+// Send a get level command (poll)
+Function PollVolume()
+{
+  string cmd[128];
+  makestring(cmd, "%s get level %d\n", Instance_Tag, Channel);
+  Tx = cmd;
+}
+
+// Send a get mute command (poll)
+Function PollMute()
+{
+  string cmd[128];
+  makestring(cmd, "%s get mute %d\n", Instance_Tag, Channel);
+  Tx = cmd;
+}
+
+/*******************************************************************************************
+  Event Handlers
+*******************************************************************************************/
+
+PUSH Mute_On
+{
+  if (g_mute_state <> 1)
+  {
+    g_mute_state = 1;
+    SendMute();
+  }
+}
+
+PUSH Mute_Off
+{
+  if (g_mute_state <> 0)
+  {
+    g_mute_state = 0;
+    SendMute();
+  }
+}
+
+PUSH Mute_Toggle
+{
+  if (g_mute_state) g_mute_state = 0;
+  else              g_mute_state = 1;
+  SendMute();
+}
+
+PUSH Vol_Up
+{
+  While (Vol_Up)
+  {
+    g_max_x10 = Vol_Max_dB * 10;
+    g_current_db_x10 = Clamp(g_current_db_x10 + 10, Vol_Min_dB * 10, g_max_x10);
+    Vol_Level_Fb = DbX10ToAnalog(g_current_db_x10);
+    SendVolume();
+    Wait(5, Vol_Up_Ramp);
+  }
+}
+
+PUSH Vol_Down
+{
+  While (Vol_Down)
+  {
+    g_min_x10 = Vol_Min_dB * 10;
+    g_current_db_x10 = Clamp(g_current_db_x10 - 10, g_min_x10, Vol_Max_dB * 10);
+    Vol_Level_Fb = DbX10ToAnalog(g_current_db_x10);
+    SendVolume();
+    Wait(5, Vol_Down_Ramp);
+  }
+}
+
+CHANGE Vol_Set
+{
+  g_current_db_x10 = AnalogToDbX10(Vol_Set);
+  Vol_Level_Fb = DbX10ToAnalog(g_current_db_x10);
+  SendVolume();
+}
+
+// Parse Tesira responses for level and mute feedback
+CHANGE Feedback_In
+{
+  string buf[255];
+  string token[64];
+  integer space_pos;
+
+  buf = Feedback_In;
+
+  // Check for level feedback: "+OK \"value\":X.X"
+  if (find("+OK", buf) > 0 && find("\"value\"", buf) > 0)
+  {
+    // Parse mute: value is "true" or "false"
+    if (find("true", buf) > 0)
+    {
+      g_mute_state = 1;
+      Mute_Fb = 1;
+      return;
+    }
+    if (find("false", buf) > 0)
+    {
+      g_mute_state = 0;
+      Mute_Fb = 0;
+      return;
+    }
+
+    // Parse level: extract numeric value after "value\":"
+    // Example: +OK "value":-12.5
+    space_pos = find(":", buf, find("value", buf));
+    if (space_pos > 0)
+    {
+      token = mid(buf, space_pos + 1, 10);
+      // Remove any trailing whitespace/newline
+      token = remove("\n", token);
+      token = remove("\r", token);
+      // Convert to dB*10 (SIMPL+ has no atof, use workaround)
+      // Store as-is in Vol_Level_Fb via analog scaling
+      // For now: signal upstream via Tx poll; update if you add ATOF library
+    }
+  }
+}
+
+/*******************************************************************************************
+  Main
+*******************************************************************************************/
+Function Main()
+{
+  g_mute_state     = 0;
+  g_current_db_x10 = 0; // 0.0 dB default
+
+  WaitForInitializationComplete();
+
+  // Poll initial state from device
+  PollVolume();
+  PollMute();
+}

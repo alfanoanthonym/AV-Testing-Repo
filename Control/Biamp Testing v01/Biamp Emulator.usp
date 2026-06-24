@@ -1,0 +1,102 @@
+DIGITAL_INPUT  Parse_Trigger;
+
+STRING_INPUT   Command_In[100];
+STRING_OUTPUT  _SKIP_,Response_Out;
+  
+String currentLevels[4][20];
+
+SIGNED_INTEGER_PARAMETER _SKIP_,_SKIP_,_SKIP_,Volume_Levels[4];
+STRING_PARAMETER         Instance_Tags[4][20];
+
+#BEGIN_PARAMETER_PROPERTIES Volume_Levels
+   propValidUnits = unitDecimal;
+   propDefaultUnit = unitDecimal;
+   propDefaultValue = 0d;
+#END_PARAMETER_PROPERTIES
+
+#BEGIN_PARAMETER_PROPERTIES Instance_Tags
+   propValidUnits = unitString;
+   propDefaultUnit = unitString;
+   propDefaultValue = "Instance Tag";
+#END_PARAMETER_PROPERTIES
+
+
+// Returns 1-4 for a matched instance tag, 0 if not found
+Integer_Function FindInstanceIndex(String cmd)
+{
+    Integer idx;
+    Integer pos;
+
+    For (idx = 1 To 4)
+    {
+        pos = Find(Instance_Tags[idx], cmd);
+        If (pos > 0)
+        {
+            Return(idx);
+        }
+    }
+
+    Return(0);
+}
+
+
+Push Parse_Trigger
+{
+    String cmd[100];
+    String afterLevel[50];
+    Integer instIndex;
+    Integer pos;
+    Integer spacePos;
+
+    cmd = Command_In;
+
+    // Strip trailing CR/LF before parsing
+    If (Right(cmd, 2) = "\r\n")
+    {
+        cmd = Left(cmd, Len(cmd) - 2);
+    }
+    Else If (Right(cmd, 1) = "\r" || Right(cmd, 1) = "\n")
+    {
+        cmd = Left(cmd, Len(cmd) - 1);
+    }
+
+    instIndex = FindInstanceIndex(cmd);
+
+    If (instIndex = 0)
+    {
+        Response_Out = "-ERR: instance tag not found -- received: " + cmd + "\r";
+        Return;
+    }
+
+    pos = Find("level ", cmd);
+    If (Find("set ", cmd) > 0 && pos > 0)
+    {
+        // afterLevel is "<Channel> <value>" — skip the channel, store the value
+        afterLevel = Mid(cmd, pos + 6, Len(cmd));
+        spacePos = Find(" ", afterLevel);
+        If (spacePos > 0)
+        {
+            currentLevels[instIndex] = Mid(afterLevel, spacePos + 1, Len(afterLevel));
+        }
+        Response_Out = "+OK\r";
+    }
+    Else If (Find("get ", cmd) > 0 && pos > 0)
+    {
+        MakeString(Response_Out, "+OK %cvalue%c:%s\r", 34, 34, currentLevels[instIndex]);
+    }
+    Else
+    {
+        Response_Out = "-ERR: unrecognized command -- received: " + cmd + "\r";
+    }
+}
+
+
+Function Main()
+{
+    Integer i;
+
+    For (i = 1 To 4)
+    {
+        currentLevels[i] = ItoA(Volume_Levels[i]);
+    }
+}

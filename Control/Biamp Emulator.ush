@@ -21,39 +21,48 @@
   SmplCName=Biamp Emulator.usp
   Code=1
   SysRev5=4.000
+  SMWRev=2.02.00
   InputCue1=Parse_Trigger
   InputSigType1=Digital
   InputList2Cue1=Command_In
   InputList2SigType1=Serial
-  OutputList2Cue1=Response_Out[#]
+  OutputList2Cue1=[~UNUSED~]
   OutputList2SigType1=Serial
+  OutputList2Cue2=Response_Out
+  OutputList2SigType2=Serial
   ParamCue1=[Reference Name]
-  ParamCue2=Volume_Levels[1]
+  ParamCue2=[~UNUSED~]
   ParamSigType2=Constant
-  ParamCue3=Volume_Levels[2]
+  ParamCue3=[~UNUSED~]
   ParamSigType3=Constant
-  ParamCue4=Volume_Levels[3]
+  ParamCue4=[~UNUSED~]
   ParamSigType4=Constant
-  ParamCue5=Volume_Levels[4]
+  ParamCue5=Volume_Levels[1]
   ParamSigType5=Constant
-  ParamCue6=Instance_Tags[1]
-  ParamSigType6=String
-  ParamCue7=Instance_Tags[2]
-  ParamSigType7=String
-  ParamCue8=Instance_Tags[3]
-  ParamSigType8=String
-  ParamCue9=Instance_Tags[4]
+  ParamCue6=Volume_Levels[2]
+  ParamSigType6=Constant
+  ParamCue7=Volume_Levels[3]
+  ParamSigType7=Constant
+  ParamCue8=Volume_Levels[4]
+  ParamSigType8=Constant
+  ParamCue9=Instance_Tags[1]
   ParamSigType9=String
+  ParamCue10=Instance_Tags[2]
+  ParamSigType10=String
+  ParamCue11=Instance_Tags[3]
+  ParamSigType11=String
+  ParamCue12=Instance_Tags[4]
+  ParamSigType12=String
   MinVariableInputs=1
   MaxVariableInputs=1
   MinVariableInputsList2=1
   MaxVariableInputsList2=1
   MinVariableOutputs=0
   MaxVariableOutputs=0
-  MinVariableOutputsList2=1
-  MaxVariableOutputsList2=100
-  MinVariableParams=5
-  MaxVariableParams=8
+  MinVariableOutputsList2=2
+  MaxVariableOutputsList2=2
+  MinVariableParams=8
+  MaxVariableParams=11
   Expand=expand_separately
   Expand2=expand_separately
   ProgramTree=Logic
@@ -68,15 +77,15 @@
   CompilerParamCode5=14
   NumFixedParams=1
   Pp1=1
-  Pp2=2
-  Pp3=3
-  Pp4=4
   Pp5=5
   Pp6=6
   Pp7=7
   Pp8=8
   Pp9=9
-  MPp=9
+  Pp10=10
+  Pp11=11
+  Pp12=12
+  MPp=12
   NVStorage=10
   ParamSigType1=String
   SmplCInputCue1=o#
@@ -96,48 +105,13 @@
 [END]
 [BEGIN]
   ObjTp=Dp
-  H=2
-  Tp=1
-  HD=False
-  Sgn=1
-  Lng=False
-  NF=63
-  NoS=True
-  DNF=1
-  VVS=0
-[END]
-[BEGIN]
-  ObjTp=Dp
-  H=3
-  Tp=1
-  HD=False
-  Sgn=1
-  Lng=False
-  NF=63
-  NoS=True
-  DNF=1
-  VVS=0
-[END]
-[BEGIN]
-  ObjTp=Dp
-  H=4
-  Tp=1
-  HD=False
-  Sgn=1
-  Lng=False
-  NF=63
-  NoS=True
-  DNF=1
-  VVS=0
-[END]
-[BEGIN]
-  ObjTp=Dp
   H=5
   Tp=1
-  HD=False
+  HD=True
+  DV=0d
   Sgn=1
   Lng=False
-  NF=63
+  NF=1
   NoS=True
   DNF=1
   VVS=0
@@ -146,31 +120,74 @@
   ObjTp=Dp
   H=6
   Tp=1
-  HD=False
-  NoS=False
+  HD=True
+  DV=0d
+  Sgn=1
+  Lng=False
+  NF=1
+  NoS=True
+  DNF=1
   VVS=0
 [END]
 [BEGIN]
   ObjTp=Dp
   H=7
   Tp=1
-  HD=False
-  NoS=False
+  HD=True
+  DV=0d
+  Sgn=1
+  Lng=False
+  NF=1
+  NoS=True
+  DNF=1
   VVS=0
 [END]
 [BEGIN]
   ObjTp=Dp
   H=8
   Tp=1
-  HD=False
-  NoS=False
+  HD=True
+  DV=0d
+  Sgn=1
+  Lng=False
+  NF=1
+  NoS=True
+  DNF=1
   VVS=0
 [END]
 [BEGIN]
   ObjTp=Dp
   H=9
   Tp=1
-  HD=False
+  HD=True
+  DV=Instance Tag
+  NoS=False
+  VVS=0
+[END]
+[BEGIN]
+  ObjTp=Dp
+  H=10
+  Tp=1
+  HD=True
+  DV=Instance Tag
+  NoS=False
+  VVS=0
+[END]
+[BEGIN]
+  ObjTp=Dp
+  H=11
+  Tp=1
+  HD=True
+  DV=Instance Tag
+  NoS=False
+  VVS=0
+[END]
+[BEGIN]
+  ObjTp=Dp
+  H=12
+  Tp=1
+  HD=True
+  DV=Instance Tag
   NoS=False
   VVS=0
 [END]
