@@ -1,0 +1,68 @@
+# =============================================================================
+# AV Project Template — .gitattributes
+# Forces binary treatment for all manufacturer-specific project files
+# =============================================================================
+
+# Default — treat all files as text unless overridden below
+* text=auto
+
+# -----------------------------------------------------------------------------
+# Crestron
+# -----------------------------------------------------------------------------
+*.smw    binary
+*.umc    binary
+*.vtp    binary
+*.vta    binary
+*.cuig   binary
+*.cuip   binary
+*.cuib   binary
+*.cuia   binary
+*.cuiw   binary
+*.bpc8   binary
+*.c3p    binary
+
+# Crestron source files — treat as text for diffing
+*.usp    text eol=crlf
+*.ush    text eol=crlf
+*.csp    text eol=crlf
+
+# -----------------------------------------------------------------------------
+# DSP / Audio
+# -----------------------------------------------------------------------------
+*.qsys            binary
+*.tmf             binary
+*.edc             binary
+*.symx            binary
+*.sym             binary
+*.dap             binary
+*.str             binary
+*.audioarchitect  binary
+*.nex             binary
+
+# -----------------------------------------------------------------------------
+# AMX
+# -----------------------------------------------------------------------------
+*.axw    binary
+*.tpd    binary
+*.tp4    binary
+*.tp5    binary
+*.tkn    binary
+*.tko    binary
+
+# AMX source files — treat as text for diffing
+*.axs    text eol=crlf
+*.axi    text eol=crlf
+
+# -----------------------------------------------------------------------------
+# 1Beyond
+# -----------------------------------------------------------------------------
+*.1brd   binary
+
+# -----------------------------------------------------------------------------
+# General
+# -----------------------------------------------------------------------------
+*.md     text eol=lf
+*.txt    text eol=lf
+*.json   text eol=lf
+*.xml    text eol=lf
+*.csv    text eol=lf

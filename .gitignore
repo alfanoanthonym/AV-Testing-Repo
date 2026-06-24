@@ -1,0 +1,82 @@
+# =============================================================================
+# AV Project Template — .gitignore
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Crestron SIMPL Windows — temp/work files
+# -----------------------------------------------------------------------------
+SPlsWork/
+*.ASV
+*.arcv
+*.sm2
+*.um2
+*.smft
+*.sgd2
+
+# -----------------------------------------------------------------------------
+# Crestron VTPro-e / Construct — working files
+# -----------------------------------------------------------------------------
+*Core3/
+*c3prj/
+*.cse
+__TEMP/
+
+# -----------------------------------------------------------------------------
+# Archived/ folders — whitelist only (ignore everything by default)
+# Only the following extensions will be tracked inside Archived/ subfolders
+# -----------------------------------------------------------------------------
+Audio/Archived/*
+!Audio/Archived/.gitkeep
+!Audio/Archived/*.qsys
+!Audio/Archived/*.audioarchitect
+!Audio/Archived/*.tmf
+!Audio/Archived/*.nex
+!Audio/Archived/*.symx
+!Audio/Archived/*.edc
+!Audio/Archived/*.dap
+
+Control/Archived/*
+!Control/Archived/.gitkeep
+!Control/Archived/*.smw
+!Control/Archived/*.umc
+!Control/Archived/*.usp
+!Control/Archived/*.ush
+!Control/Archived/*.axs
+!Control/Archived/*.axi
+
+Interface/Archived/*
+!Interface/Archived/.gitkeep
+!Interface/Archived/*.vtp
+!Interface/Archived/*.vta
+!Interface/Archived/*.c3p
+!Interface/Archived/*.cuig
+!Interface/Archived/*.cuip
+!Interface/Archived/*.tpd
+!Interface/Archived/*.tp4
+!Interface/Archived/*.tp5
+
+Configurations/Archived/*
+!Configurations/Archived/.gitkeep
+!Configurations/Archived/*.1brd
+!Configurations/Archived/*.json
+!Configurations/Archived/*.xml
+!Configurations/Archived/*.csv
+!Configurations/Archived/*.txt
+
+# -----------------------------------------------------------------------------
+# OS / Editor junk
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+
+# -----------------------------------------------------------------------------
+# VS Code (keep workspace settings, ignore local/personal)
+# -----------------------------------------------------------------------------
+.vscode/settings.json
+.vscode/launch.json
+.vscode/*.code-workspace
+
+# Keep shared extension recommendations if present
+!.vscode/extensions.json
