@@ -42,28 +42,28 @@ Push Parse_Trigger
 
     if (instIndex == 0)
     {
-        Response_Out[1] = "error: unknown instance\r";
+        Response_Out[1] = "-ERR: instance tag not found -- received: " + cmd + "\r";
         return;
     }
 
     pos = Find(cmd, "level ");
-    if (pos > 0)
+    if (Find(cmd, "set ") > 0 && pos > 0)
     {
         levelValue = Mid(cmd, pos + 6, 6);
         level = Atoi(levelValue);
         currentLevels[instIndex] = level;
 
-        Response_Out[1] = "OK\r";
+        Response_Out[1] = "+OK\r";
     }
-    else if (Find(cmd, "GET") > 0)
+    else if (Find(cmd, "get ") > 0 && pos > 0)
     {
         level = currentLevels[instIndex];
         levelValue = ItoA(level);
-        Response_Out[1] = "level " + levelValue + "\r";
+        Response_Out[1] = "+OK value: " + levelValue + "\r";
     }
     else
     {
-        Response_Out[1] = "error: unrecognized command\r";
+        Response_Out[1] = "-ERR: unrecognized command -- received: " + cmd + "\r";
     }
 }
 
