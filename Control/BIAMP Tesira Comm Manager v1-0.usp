@@ -1,0 +1,123 @@
+/*******************************************************************************************
+  SIMPL+ Module Information
+  (Fill in comments below)
+*******************************************************************************************/
+/*
+Dealer Name:
+System Name:
+System Number:
+Programmer:
+Comments:
+*/
+
+/*******************************************************************************************
+  Compiler Directives
+  (Uncomment and declare compiler directives as needed)
+*******************************************************************************************/
+#SYMBOL_NAME "BIAMP Tesira Comm Manager v1-0"
+// #HINT ""
+// #DEFINE_CONSTANT
+// #CATEGORY "" 
+#DEFAULT_VOLATILE
+//#DEFAULT_NONVOLATILE
+
+#HELP_BEGIN
+   Enables Telnet communication capability for Tesira
+   
+   To use without string stacking,
+   only define RxString and TxString.
+   
+   To use string stacking, use Data_Present
+   to enable an oscillator that drives Clock.
+   
+   Recommended oscillator settings:
+     hi_time: .05s
+     lo_time: .05s
+   
+   Feed all serial data to be stacked into String_To_Send
+#HELP_END
+
+
+/*******************************************************************************************
+  Include Libraries
+  (Uncomment and include additional librarys as needed)
+*******************************************************************************************/
+// #CRESTRON_LIBRARY ""
+// #USER_LIBRARY ""
+
+/*******************************************************************************************
+  DIGITAL, ANALOG and SERIAL INPUTS and OUTPUTS
+  (Uncomment and declare inputs and outputs as needed)
+*******************************************************************************************/
+DIGITAL_INPUT Clock;
+// ANALOG_INPUT 
+STRING_INPUT RxString[250];
+BUFFER_INPUT StringToSend[10000];
+
+DIGITAL_OUTPUT Data_Present;
+// ANALOG_OUTPUT 
+STRING_OUTPUT TxString;
+
+/*******************************************************************************************
+  Global Variables
+  (Uncomment and declare global variables as needed)
+*******************************************************************************************/
+// INTEGER
+STRING Response[100];
+
+
+
+/*******************************************************************************************
+  Event Handlers
+  (Uncomment and declare additional event handlers as needed)
+*******************************************************************************************/
+PUSH clock
+{
+  If(Find("\x0A",StringToSend))
+  {
+  	TxString=Remove("\x0A",StringToSend);
+  }
+  If(!Find("\x0A",StringToSend))
+  {
+    Data_Present=0;
+    ClearBuffer(StringToSend);
+  }
+}
+
+Change StringToSend
+{
+  Data_Present=1;
+}
+
+Change RxString
+{
+  If(Byte(RxString,1)=255)//\xFF
+  {
+    While(Len(RxString))
+    {
+      If(Left(RxString,2)="\xFF\xFD")
+      {
+        MakeString(TxString,"\xFF\xFC%s",Mid(RxString,3,1));
+      }
+      Else If(Left(RxString,2)="\xFF\xFB")
+      {
+        MakeString(TxString,"\xFF\xFE%s",Mid(RxString,3,1));
+      }
+      RxString=Right(RxString,Len(RxString)-3);
+    }
+  }
+}
+
+/*******************************************************************************************
+  Main()
+  Uncomment and place one-time startup code here
+  (This code will get called when the system starts up)
+*******************************************************************************************/
+
+Function Main()
+{
+  Data_Present=0;
+  ClearBuffer(StringToSend);
+}
+
+

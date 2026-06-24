@@ -1,0 +1,80 @@
+DIGITAL_INPUT  Parse_Trigger;
+STRING_INPUT   Command_In[100];
+STRING_OUTPUT  Response_Out[100];
+
+SIGNED_INTEGER_PARAMETER Volume_Levels[4];
+STRING_PARAMETER         Instance_Tags[4][20];
+
+// Local volume tracking
+Integer currentLevels[4];
+
+
+// Utility function to find which instance tag is referenced
+Function Integer FindInstanceIndex(ByRef String cmd)
+{
+    Integer idx;
+    Integer pos;
+
+    For (idx = 1; idx <= 4; idx++)
+    {
+        pos = Find(cmd, Instance_Tags[idx]);
+        if (pos > 0)
+        {
+            return idx;
+        }
+    }
+
+    return 0;  // No matching instance found
+}
+
+
+// Triggered when a command is received to parse and respond
+Push Parse_Trigger
+{
+    String cmd[100];
+    String levelValue[10];
+    Integer instIndex;
+    Integer pos;
+    Integer level;
+
+    cmd = Command_In;
+    instIndex = FindInstanceIndex(cmd);
+
+    if (instIndex == 0)
+    {
+        Response_Out[1] = "error: unknown instance\r";
+        return;
+    }
+
+    pos = Find(cmd, "level ");
+    if (pos > 0)
+    {
+        levelValue = Mid(cmd, pos + 6, 6);
+        level = Atoi(levelValue);
+        currentLevels[instIndex] = level;
+
+        Response_Out[1] = "OK\r";
+    }
+    else if (Find(cmd, "GET") > 0)
+    {
+        level = currentLevels[instIndex];
+        levelValue = ItoA(level);
+        Response_Out[1] = "level " + levelValue + "\r";
+    }
+    else
+    {
+        Response_Out[1] = "error: unrecognized command\r";
+    }
+}
+
+
+// Initialization block
+Main()
+{
+    Integer i;
+
+    For (i = 1; i <= 4; i++)
+    {
+        currentLevels[i] = Volume_Levels[i];
+    }
+}

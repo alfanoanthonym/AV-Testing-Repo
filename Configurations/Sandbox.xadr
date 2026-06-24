@@ -1,0 +1,13 @@
+[Crestron_Toolbox_Address_Book]
+
+[AddressBookInfo]
+Schema=3.0
+Version=1.0
+DefaultEntry=
+
+[ComSpecs]
+MC3=auto 10.0.0.149;username admin;password D3ltaa5*
+
+[Notes]
+MC3=
+

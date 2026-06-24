@@ -1,0 +1,176 @@
+/*******************************************************************************************
+  SIMPL+ Module Information
+  (Fill in comments below)
+*******************************************************************************************/
+/*
+Dealer Name:
+System Name:
+System Number:
+Programmer:
+Comments:
+*/
+
+/*******************************************************************************************
+  Compiler Directives
+  (Uncomment and declare compiler directives as needed)
+*******************************************************************************************/
+// #ENABLE_DYNAMIC
+// #SYMBOL_NAME ""
+// #HINT ""
+// #DEFINE_CONSTANT
+// #CATEGORY "" 
+// #PRINT_TO_TRACE
+// #DIGITAL_EXPAND 
+// #ANALOG_SERIAL_EXPAND 
+// #OUTPUT_SHIFT 
+// #HELP_PDF_FILE ""
+#DEFAULT_VOLATILE
+#ENABLE_STACK_CHECKING
+#ENABLE_TRACE
+// #ENCODING_ASCII
+// #ENCODING_UTF16
+// #ENCODING_INHERIT_FROM_PARENT
+// #ENCODING_INHERIT_FROM_PROGRAM
+/*
+#HELP_BEGIN
+   (add additional lines of help lines)
+#HELP_END
+*/
+
+/*******************************************************************************************
+  Include Libraries
+  (Uncomment and include additional libraries as needed)
+*******************************************************************************************/
+// #CRESTRON_LIBRARY ""
+// #USER_LIBRARY ""
+
+// Module: BiampVolumeControl.splus
+// Description: Biamp Tesira Volume Control using modern SIMPL+ syntax
+
+DIGITAL_INPUT  _SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,Volume_Up;
+DIGITAL_INPUT  Volume_Down;
+
+DIGITAL_INPUT  _SKIP_,Poll_Enable;
+
+ANALOG_INPUT   Panel_Level;
+ANALOG_OUTPUT _SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,_SKIP_,Current_Level;
+
+STRING_INPUT   _SKIP_,Biamp_Response[100];
+STRING_OUTPUT  _SKIP_,Command_Out;
+
+INTEGER_PARAMETER           Level_Step;
+SIGNED_INTEGER_PARAMETER    Min_Level;
+SIGNED_INTEGER_PARAMETER    Max_Level;
+LONG_INTEGER_PARAMETER    	Poll_Interval;
+STRING_PARAMETER            Instance_Tag[20];
+
+// Global Variables
+Integer currentLevel;
+Integer autoPollingEnabled;
+
+
+// === FUNCTION: PollLevel ===
+Function PollLevel()
+{
+    String pollCommand[100];
+    pollCommand = "GET " + Instance_Tag + " level\r";
+    Command_Out = pollCommand;
+}
+
+// Periodic Polling Handler
+Function PollingHandler()
+{
+    if (Poll_Enable = 1)
+    {
+        PollLevel();
+        Wait(Poll_Interval * 1000);
+    }
+}
+
+// Volume Up Button Press
+Push Volume_Up
+{
+    String levelBuffer[10];
+    String outputCommand[100];
+
+    currentLevel = currentLevel + (Level_Step * 10);
+    if (currentLevel > Max_Level)
+        currentLevel = Max_Level;
+
+    levelBuffer = ItoA(currentLevel);
+    outputCommand = "SET " + Instance_Tag + " level " + levelBuffer + "\r";
+
+    Command_Out = outputCommand;
+    Current_Level = currentLevel;
+
+	PollLevel();
+}
+
+
+// Volume Down Button Press
+Push Volume_Down
+{
+    String levelBuffer[10];
+    String outputCommand[100];
+
+    currentLevel = currentLevel - (Level_Step * 10);
+    if (currentLevel < Min_Level)
+        currentLevel = Min_Level;
+
+    levelBuffer = ItoA(currentLevel);
+    outputCommand = "SET " + Instance_Tag + " level " + levelBuffer + "\r";
+
+    Command_Out = outputCommand;
+    Current_Level = currentLevel;
+
+	PollLevel();
+}
+
+
+// Panel Level Change
+Change Panel_Level
+{
+    String levelBuffer[10];
+    String outputCommand[100];
+
+    currentLevel = Panel_Level;
+    levelBuffer = ItoA(currentLevel);
+    outputCommand = "SET " + Instance_Tag + " level " + levelBuffer + "\r";
+
+    Command_Out = outputCommand;
+
+	PollLevel();
+}
+
+
+// === AUTOMATIC RESPONSE PARSING ===
+Change Biamp_Response
+{
+    Integer pos;
+    String parsedBuffer[10];
+
+    pos = Find(Biamp_Response, "level ");
+    if (pos > 0)
+    {
+        parsedBuffer = Mid(Biamp_Response, pos + 6, 6);
+        currentLevel = Atoi(parsedBuffer);
+        Current_Level = currentLevel;
+    }
+}
+
+// When Poll_Enable is pushed high
+Push Poll_Enable
+{
+    if (Poll_Enable = 1)
+        PollingHandler();  // Start polling loop only when held high
+}
+
+
+// Initialization
+Function Main()
+{
+    currentLevel = 0;
+    Current_Level = currentLevel;
+}
+
+
